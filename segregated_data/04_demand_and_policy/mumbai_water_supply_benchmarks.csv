@@ -1,0 +1,8 @@
+metric,value,unit,notes
+Domestic Per Capita Benchmark (BIS/CPHEEO),135.0,Litres/capita/day (LPCD),Indian national standard for metropolitan piped supply
+BMC Actual Municipal Supply Target,3850.0,Million Litres/day (MLD),"Covers domestic, commercial, industrial, and ~20-25% transmission/distribution losses"
+Total Lake Storage Capacity,1447363.0,Million Litres (ML),"Sum of all 7 lakes (Bhatsa, Upper Vaitarna, Middle Vaitarna, Modak Sagar, Tansa, Vihar, Tulsi)"
+Annual Required Reserve by Oct 1,1447363.0,Million Litres (ML),BMC considers 100% full storage on Oct 1 sufficient to supply city till next July 31 (~304 days)
+BMC Water Cut Threshold 1 (Alert),35.0,Reservoir Storage %,BMC begins monitoring and issues warnings to reduce non-essential use
+BMC Water Cut Threshold 2 (Mild 5-10% cut),25.0,Reservoir Storage %,Imposed when late summer reserves decline faster than anticipated
+BMC Water Cut Threshold 3 (Emergency 10-15% cut),15.0,Reservoir Storage %,Critical water shortage; taps dead storage / state reserve quotas

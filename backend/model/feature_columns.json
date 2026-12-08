@@ -1,0 +1,14 @@
+[
+  "rainfall_mm_month",
+  "temperature_c",
+  "temp_max_c",
+  "temp_min_c",
+  "cloud_amount_pct",
+  "root_zone_soil_wetness",
+  "surface_soil_wetness",
+  "wind_speed_m_s",
+  "nino34_index",
+  "reservoir_storage_pct_best",
+  "population",
+  "available_water_supply_mld"
+]

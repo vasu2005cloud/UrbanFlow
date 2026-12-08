@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UrbanFlow — Mumbai Water Intelligence</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* ── Base ─────────────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 32px 20px 60px;
+    }
+    h1 { font-size: 1.8rem; font-weight: 700; color: #fff; }
+    h2 { font-size: 1.15rem; font-weight: 600; color: #94a3b8; margin-bottom: 16px; text-transform: uppercase; letter-spacing: .06em; }
+    h3 { font-size: 1.1rem; font-weight: 600; color: #fff; margin-bottom: 12px; }
+
+    .container { max-width: 1080px; margin: 0 auto; }
+
+    /* ── Header ──────────────────────────────────────────────────────────── */
+    .header { margin-bottom: 32px; }
+    .header p { color: #94a3b8; margin-top: 6px; font-size: .95rem; }
+    .badge {
+      display: inline-block; font-size: .72rem; font-weight: 600;
+      padding: 2px 10px; border-radius: 99px;
+      background: #1e3a5f; color: #60a5fa; margin-left: 10px; vertical-align: middle;
+    }
+
+    /* ── Card ────────────────────────────────────────────────────────────── */
+    .card {
+      background: #1a1f2e; border: 1px solid #2d3748;
+      border-radius: 12px; padding: 26px;
+      margin-bottom: 24px;
+    }
+
+    /* ── Input grid ─────────────────────────────────────────────────────── */
+    .input-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+    .field label { display: block; font-size: .82rem; font-weight: 600; color: #94a3b8; margin-bottom: 6px; }
+    .field input {
+      width: 100%; padding: 10px 14px;
+      background: #0f1117; border: 1px solid #374151;
+      border-radius: 8px; color: #e2e8f0; font-size: .95rem;
+      transition: border-color .2s;
+    }
+    .field input:focus { outline: none; border-color: #3b82f6; }
+    .field input.invalid { border-color: #ef4444; }
+    .field .hint { font-size: .74rem; color: #64748b; margin-top: 4px; }
+
+    /* ── Button ─────────────────────────────────────────────────────────── */
+    .btn-predict {
+      margin-top: 20px;
+      padding: 12px 36px;
+      background: linear-gradient(135deg, #3b82f6, #6366f1);
+      color: #fff; font-size: 1rem; font-weight: 700;
+      border: none; border-radius: 10px; cursor: pointer;
+      transition: opacity .2s, transform .1s;
+    }
+    .btn-predict:hover  { opacity: .88; }
+    .btn-predict:active { transform: scale(.97); }
+    .btn-predict:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* ── Spinner ─────────────────────────────────────────────────────────── */
+    .spinner {
+      display: none; width: 20px; height: 20px;
+      border: 3px solid #3b82f620; border-top-color: #3b82f6;
+      border-radius: 50%; animation: spin .7s linear infinite;
+      margin-left: 14px; vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Results section ─────────────────────────────────────────────────── */
+    #results { display: none; }
+
+    /* ── ML Prediction section ───────────────────────────────────────────── */
+    .ml-pred-grid {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) minmax(180px, 1fr) minmax(280px, 1.4fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+    @media (max-width: 820px) {
+      .ml-pred-grid { grid-template-columns: 1fr; }
+    }
+    .pred-metric-box {
+      background: #0f1117;
+      border: 1px solid #2d3748;
+      border-radius: 10px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .pred-metric-box .label { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; color: #94a3b8; margin-bottom: 8px; }
+    .pred-metric-box .value { font-size: 2.1rem; font-weight: 800; color: #60a5fa; }
+    .pred-metric-box .unit  { font-size: .88rem; color: #64748b; font-weight: 500; margin-left: 4px; }
+    .pred-metric-box .sub   { font-size: .75rem; color: #64748b; margin-top: 6px; }
+
+    .drought-pill {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px 24px; border-radius: 10px; text-align: center;
+    }
+    .drought-pill .label { font-size: .76rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; opacity: .8; }
+    .drought-pill .value { font-size: 2.1rem; font-weight: 800; margin-top: 4px; }
+    .drought-pill.Normal   { background: #052e16; color: #4ade80; border: 1px solid #166534; }
+    .drought-pill.Mild     { background: #1e3a5f; color: #60a5fa; border: 1px solid #2563eb; }
+    .drought-pill.Moderate { background: #451a03; color: #fb923c; border: 1px solid #b45309; }
+    .drought-pill.Severe   { background: #3b0a0a; color: #f87171; border: 1px solid #b91c1c; }
+
+    .prob-grid {
+      background: #0f1117;
+      border: 1px solid #2d3748;
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+    .prob-grid h3 { font-size: .82rem; text-transform: uppercase; letter-spacing: .08em; color: #94a3b8; margin-bottom: 12px; }
+    .prob-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; font-size: .84rem; }
+    .prob-row .name { width: 72px; color: #cbd5e1; flex-shrink: 0; }
+    .prob-bar-bg { flex: 1; background: #1e2533; border-radius: 99px; height: 8px; overflow: hidden; }
+    .prob-bar    { height: 100%; border-radius: 99px; transition: width .6s ease; }
+    .prob-val    { width: 44px; text-align: right; color: #94a3b8; font-weight: 600; }
+    .bar-Normal   { background: #4ade80; }
+    .bar-Mild     { background: #60a5fa; }
+    .bar-Moderate { background: #fb923c; }
+    .bar-Severe   { background: #f87171; }
+
+    /* ── Supply metrics strip ─────────────────────────────────────────────── */
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
+    .metric-box { background: #0f1117; border: 1px solid #2d3748; border-radius: 10px; padding: 18px 20px; }
+    .metric-box .m-label { font-size: .76rem; color: #94a3b8; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 6px; font-weight: 600; }
+    .metric-box .m-value { font-size: 1.6rem; font-weight: 700; color: #e2e8f0; }
+    .metric-box .m-unit  { font-size: .8rem; color: #64748b; font-weight: normal; }
+    .metric-box.deficit  .m-value { color: #f87171; }
+    .metric-box.surplus  .m-value { color: #4ade80; }
+    .metric-box.ok       .m-value { color: #60a5fa; }
+
+    /* ── Allocation table ────────────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; margin-bottom: 24px; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    thead th {
+      padding: 10px 14px; text-align: left;
+      background: #141824; color: #94a3b8;
+      font-size: .76rem; font-weight: 600; text-transform: uppercase; letter-spacing: .07em;
+      border-bottom: 1px solid #2d3748;
+    }
+    tbody tr { border-bottom: 1px solid #1e2533; transition: background .15s; }
+    tbody tr:hover { background: #1e2533; }
+    tbody td { padding: 12px 14px; }
+    .prio-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 6px;
+      font-size: .8rem; font-weight: 700; color: #fff;
+    }
+    .sat-bar-bg { width: 90px; background: #1e2533; border-radius: 99px; height: 6px; display: inline-block; vertical-align: middle; margin-right: 8px; overflow: hidden; }
+    .sat-bar    { height: 100%; border-radius: 99px; }
+    .sat-green  { background: #4ade80; }
+    .sat-yellow { background: #facc15; }
+    .sat-red    { background: #f87171; }
+    td.deficit  { color: #f87171; font-weight: 600; }
+    td.ok       { color: #4ade80; }
+
+    /* ── Allocation Visualization ────────────────────────────────────────── */
+    .chart-container-alloc {
+      background: #0f1117;
+      border: 1px solid #2d3748;
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-top: 10px;
+      height: 320px;
+      position: relative;
+    }
+
+    /* ── Historical Graphs ───────────────────────────────────────────────── */
+    .hist-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 800px) {
+      .hist-grid { grid-template-columns: 1fr; }
+    }
+    .hist-chart-box {
+      background: #0f1117;
+      border: 1px solid #2d3748;
+      border-radius: 10px;
+      padding: 18px 18px 12px;
+      height: 270px;
+      display: flex;
+      flex-direction: column;
+    }
+    .hist-chart-box h4 {
+      font-size: .84rem;
+      color: #cbd5e1;
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .hist-chart-box h4 span {
+      font-size: .72rem;
+      color: #64748b;
+      font-weight: normal;
+    }
+    .canvas-wrap {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+    }
+
+    /* ── Error banner ────────────────────────────────────────────────────── */
+    .error-banner {
+      background: #3b0a0a; border: 1px solid #7f1d1d;
+      color: #fca5a5; border-radius: 8px; padding: 12px 18px;
+      font-size: .9rem; margin-top: 16px; display: none;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>UrbanFlow <span class="badge">Mumbai</span></h1>
+    <p>Data-Driven Municipal Water Intelligence · Real-Time ML Predictions · Priority Sector Allocation</p>
+  </div>
+
+  <!-- Input Card -->
+  <div class="card">
+    <h2>Input Parameters</h2>
+    <div class="input-grid" id="inputGrid"></div>
+    <div style="display:flex;align-items:center;margin-top:20px;">
+      <button class="btn-predict" id="predictBtn" onclick="runPredict()">Run Prediction</button>
+      <span class="spinner" id="spinner"></span>
+    </div>
+    <div class="error-banner" id="errorBanner"></div>
+  </div>
+
+  <!-- Results Section -->
+  <div id="results">
+
+    <!-- 1. ML Prediction Section (Requirement 3) -->
+    <div class="card">
+      <h2>ML Prediction Results</h2>
+      <div class="ml-pred-grid">
+        <div class="pred-metric-box">
+          <span class="label">Predicted Municipal Demand</span>
+          <div class="value" id="predDemandVal">— <span class="unit">MLD</span></div>
+          <div class="sub">Generated by Random Forest Regressor</div>
+        </div>
+        <div class="drought-pill" id="droughtPill">
+          <span class="label">Drought Severity</span>
+          <span class="value" id="droughtLabel">—</span>
+        </div>
+        <div class="prob-grid">
+          <h3>Confidence by Class</h3>
+          <div id="probBars"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Water Balance Calculation (Requirement 1) -->
+    <div class="card">
+      <h2>Daily Water Balance</h2>
+      <div class="metrics" id="metricsRow"></div>
+    </div>
+
+    <!-- 3. Sector Water Allocation (Requirement 4 & 5) -->
+    <div class="card">
+      <h2>Incoming Water Allocation Strategy</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Sector</th>
+              <th>Priority</th>
+              <th>Required Demand (MLD)</th>
+              <th>Allocated Water (MLD)</th>
+              <th>Deficit (MLD)</th>
+              <th>Satisfaction (%)</th>
+            </tr>
+          </thead>
+          <tbody id="allocBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Allocation Visualization Chart (Requirement 5) -->
+      <h3>Allocation Comparison by Sector</h3>
+      <div class="chart-container-alloc">
+        <canvas id="allocChart"></canvas>
+      </div>
+    </div>
+
+  </div><!-- /results -->
+
+  <!-- 4. Historical Data Graphs (Requirement 2) -->
+  <div class="card">
+    <h2>Historical Dataset Analysis</h2>
+    <div class="hist-grid">
+      <div class="hist-chart-box">
+        <h4>Historical Water Demand <span>Monthly (MLD)</span></h4>
+        <div class="canvas-wrap"><canvas id="chartHistDemand"></canvas></div>
+      </div>
+      <div class="hist-chart-box">
+        <h4>Historical Rainfall <span>Monthly (mm)</span></h4>
+        <div class="canvas-wrap"><canvas id="chartHistRain"></canvas></div>
+      </div>
+      <div class="hist-chart-box">
+        <h4>Historical Temperature <span>Mean (°C)</span></h4>
+        <div class="canvas-wrap"><canvas id="chartHistTemp"></canvas></div>
+      </div>
+      <div class="hist-chart-box">
+        <h4>Water Supply vs Demand <span>MLD Comparison</span></h4>
+        <div class="canvas-wrap"><canvas id="chartHistSupplyDemand"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+let allocChartInstance = null;
+let histCharts = {};
+
+/* ── Load Schema (No Hardcoded Defaults) ──────────────────────────────────── */
+async function loadSchema() {
+  try {
+    const res = await fetch('/schema');
+    const data = await res.json();
+    const grid = document.getElementById('inputGrid');
+    grid.innerHTML = '';
+
+    data.fields.forEach(f => {
+      const div = document.createElement('div');
+      div.className = 'field';
+      div.innerHTML = `
+        <label for="${f.name}">${f.label}</label>
+        <input id="${f.name}" name="${f.name}" type="number" step="any" placeholder="Enter ${f.label}" />
+        ${f.hint ? `<div class="hint">${f.hint}</div>` : ''}
+      `;
+      grid.appendChild(div);
+    });
+  } catch(e) {
+    showError('Could not load input schema from backend. Ensure backend/app.py is running.');
+  }
+}
+
+/* ── Run Prediction ──────────────────────────────────────────────────────── */
+async function runPredict() {
+  clearError();
+  const btn = document.getElementById('predictBtn');
+  const spinner = document.getElementById('spinner');
+
+  const payload = {};
+  let missing = [];
+
+  document.querySelectorAll('#inputGrid input').forEach(inp => {
+    const val = inp.value.trim();
+    if (!val) {
+      inp.classList.add('invalid');
+      const lbl = inp.parentElement.querySelector('label')?.textContent || inp.name;
+      missing.push(lbl);
+    } else {
+      inp.classList.remove('invalid');
+      payload[inp.name] = val;
+    }
+  });
+
+  if (missing.length > 0) {
+    showError(`Please enter required values for: ${missing.join(', ')}.`);
+    return;
+  }
+
+  btn.disabled = true;
+  spinner.style.display = 'inline-block';
+
+  try {
+    const res = await fetch('/predict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showError(data.error || 'Prediction failed. Please verify input values.');
+      return;
+    }
+    renderResults(data);
+  } catch(e) {
+    showError('Backend connection failed. Make sure app.py is running on port 5000.');
+  } finally {
+    btn.disabled = false;
+    spinner.style.display = 'none';
+  }
+}
+
+/* ── Render Prediction Results ───────────────────────────────────────────── */
+function renderResults(d) {
+  document.getElementById('results').style.display = 'block';
+  window.scrollTo({ top: document.getElementById('results').offsetTop - 20, behavior: 'smooth' });
+
+  // 1. ML Prediction Display (Requirement 3)
+  document.getElementById('predDemandVal').innerHTML = `${d.predicted_demand_mld.toFixed(2)} <span class="unit">MLD</span>`;
+
+  const pill = document.getElementById('droughtPill');
+  pill.className = 'drought-pill ' + d.drought_severity;
+  document.getElementById('droughtLabel').textContent = d.drought_severity;
+
+  const probOrder = ['Normal', 'Mild', 'Moderate', 'Severe'];
+  const bars = document.getElementById('probBars');
+  bars.innerHTML = '';
+  probOrder.forEach(cls => {
+    const pct = d.drought_probabilities[cls] ?? 0;
+    bars.innerHTML += `
+      <div class="prob-row">
+        <span class="name">${cls}</span>
+        <div class="prob-bar-bg">
+          <div class="prob-bar bar-${cls}" style="width:${Math.min(100, Math.max(0, pct))}%"></div>
+        </div>
+        <span class="prob-val">${pct.toFixed(1)}%</span>
+      </div>`;
+  });
+
+  // 2. Daily Water Balance Display (Requirement 1)
+  const deficit = d.supply_deficit_mld;
+  const surplus = d.supply_surplus_mld;
+  const metricsData = [
+    { label: 'Predicted Demand', value: d.predicted_demand_mld.toFixed(2), unit: 'MLD', cls: 'ok' },
+    { label: 'Available Supply', value: d.available_supply_mld.toFixed(2), unit: 'MLD', cls: 'ok' },
+    { label: 'Total Municipal Demand', value: d.total_demand_mld.toFixed(2), unit: 'MLD', cls: 'ok' },
+    { label: 'Supply Deficit', value: deficit.toFixed(2), unit: 'MLD', cls: deficit > 0 ? 'deficit' : 'ok' },
+    { label: 'Supply Surplus', value: surplus.toFixed(2), unit: 'MLD', cls: surplus > 0 ? 'surplus' : 'ok' },
+  ];
+  const mr = document.getElementById('metricsRow');
+  mr.innerHTML = metricsData.map(m => `
+    <div class="metric-box ${m.cls}">
+      <div class="m-label">${m.label}</div>
+      <div class="m-value">${m.value} <span class="m-unit">${m.unit}</span></div>
+    </div>`).join('');
+
+  // 3. Sector Allocation Table (Requirement 4)
+  const tbody = document.getElementById('allocBody');
+  tbody.innerHTML = '';
+  d.water_allocation.forEach((row, idx) => {
+    const pct = row.satisfaction_pct;
+    const barCls = pct >= 90 ? 'sat-green' : pct >= 50 ? 'sat-yellow' : 'sat-red';
+    const defCls = row.deficit_mld > 0.01 ? 'deficit' : 'ok';
+    tbody.innerHTML += `
+      <tr>
+        <td>${idx + 1}</td>
+        <td><strong>${row.sector}</strong></td>
+        <td><span class="prio-badge" style="background:${prioColor(row.priority)}">${row.priority}</span></td>
+        <td>${row.required_mld.toFixed(2)}</td>
+        <td>${row.allocated_mld.toFixed(2)}</td>
+        <td class="${defCls}">${row.deficit_mld.toFixed(2)}</td>
+        <td>
+          <span class="sat-bar-bg"><span class="sat-bar ${barCls}" style="width:${Math.min(100, pct)}%"></span></span>
+          ${pct.toFixed(1)}%
+        </td>
+      </tr>`;
+  });
+
+  // 4. Sector Allocation Visualization (Requirement 5)
+  renderAllocationChart(d.water_allocation);
+}
+
+/* ── Allocation Chart (Requirement 5) ────────────────────────────────────── */
+function renderAllocationChart(allocData) {
+  const ctx = document.getElementById('allocChart').getContext('2d');
+  const labels = allocData.map(r => r.sector);
+  const required = allocData.map(r => r.required_mld);
+  const allocated = allocData.map(r => r.allocated_mld);
+
+  if (allocChartInstance) {
+    allocChartInstance.destroy();
+  }
+
+  allocChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: 'Required Demand (MLD)',
+          data: required,
+          backgroundColor: '#6366f1',
+          borderRadius: 6,
+        },
+        {
+          label: 'Allocated Water (MLD)',
+          data: allocated,
+          backgroundColor: '#3b82f6',
+          borderRadius: 6,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          labels: { color: '#cbd5e1', font: { size: 12 } }
+        },
+        tooltip: {
+          callbacks: {
+            afterBody: function(context) {
+              const idx = context[0].dataIndex;
+              const sat = allocData[idx].satisfaction_pct;
+              const def = allocData[idx].deficit_mld;
+              return `Satisfaction: ${sat}%\nDeficit: ${def} MLD`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#94a3b8' },
+          grid: { color: '#1e2533' }
+        },
+        y: {
+          ticks: { color: '#94a3b8' },
+          grid: { color: '#1e2533' },
+          title: { display: true, text: 'Million Litres / Day (MLD)', color: '#64748b' }
+        }
+      }
+    }
+  });
+}
+
+/* ── Load Historical Data Graphs (Requirement 2) ─────────────────────────── */
+async function loadHistoricalData() {
+  try {
+    const res = await fetch('/historical-data');
+    const data = await res.json();
+    if (!res.ok || !data.records) return;
+
+    const records = data.records;
+    const labels = records.map(r => r.month);
+    const demands = records.map(r => r.demand_mld);
+    const supplies = records.map(r => r.supply_mld);
+    const rain = records.map(r => r.rainfall_mm);
+    const temp = records.map(r => r.temperature_c);
+
+    const baseOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          ticks: { color: '#64748b', maxTicksLimit: 12 },
+          grid: { color: '#1e2533' }
+        },
+        y: {
+          ticks: { color: '#64748b' },
+          grid: { color: '#1e2533' }
+        }
+      }
+    };
+
+    // Chart 1: Water Demand
+    new Chart(document.getElementById('chartHistDemand').getContext('2d'), {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          data: demands,
+          borderColor: '#38bdf8',
+          backgroundColor: '#38bdf815',
+          borderWidth: 2,
+          fill: true,
+          tension: 0.2,
+          pointRadius: 0
+        }]
+      },
+      options: baseOptions
+    });
+
+    // Chart 2: Rainfall
+    new Chart(document.getElementById('chartHistRain').getContext('2d'), {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          data: rain,
+          backgroundColor: '#60a5fa',
+          borderRadius: 2
+        }]
+      },
+      options: baseOptions
+    });
+
+    // Chart 3: Temperature
+    new Chart(document.getElementById('chartHistTemp').getContext('2d'), {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          data: temp,
+          borderColor: '#fb923c',
+          backgroundColor: '#fb923c15',
+          borderWidth: 2,
+          fill: true,
+          tension: 0.2,
+          pointRadius: 0
+        }]
+      },
+      options: baseOptions
+    });
+
+    // Chart 4: Supply vs Demand
+    new Chart(document.getElementById('chartHistSupplyDemand').getContext('2d'), {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Demand (MLD)',
+            data: demands,
+            borderColor: '#f87171',
+            borderWidth: 2,
+            tension: 0.2,
+            pointRadius: 0
+          },
+          {
+            label: 'Supply (MLD)',
+            data: supplies,
+            borderColor: '#4ade80',
+            borderWidth: 2,
+            tension: 0.2,
+            pointRadius: 0
+          }
+        ]
+      },
+      options: {
+        ...baseOptions,
+        plugins: {
+          legend: {
+            display: true,
+            labels: { color: '#94a3b8', boxWidth: 12 }
+          }
+        }
+      }
+    });
+
+  } catch(e) {
+    console.error('Failed to load historical charts:', e);
+  }
+}
+
+function prioColor(p) {
+  return ['','#052e16','#1e3a5f','#172554','#451a03','#3b0a0a','#1c1917'][p] || '#1e2533';
+}
+
+function showError(msg) {
+  const b = document.getElementById('errorBanner');
+  b.textContent = msg;
+  b.style.display = 'block';
+}
+function clearError() {
+  document.getElementById('errorBanner').style.display = 'none';
+}
+
+// Initial loads
+loadSchema();
+loadHistoricalData();
+</script>
+</body>
+</html>

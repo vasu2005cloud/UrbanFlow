@@ -1,0 +1,5 @@
+zone,area_sq_km,population_2023,density_per_sq_km,source,retrieved_date
+City,72.02,3227256,44.81,https://portal.mcgm.gov.in/irj/portal/anonymous/qlCivicDemographics,2026-09-19
+Western,232.55,5781123,24.85,https://portal.mcgm.gov.in/irj/portal/anonymous/qlCivicDemographics,2026-09-19
+Eastern,178.57,4006011,22.43,https://portal.mcgm.gov.in/irj/portal/anonymous/qlCivicDemographics,2026-09-19
+Greater Mumbai (Total),483.14,13014390,92.09,https://portal.mcgm.gov.in/irj/portal/anonymous/qlCivicDemographics,2026-09-19

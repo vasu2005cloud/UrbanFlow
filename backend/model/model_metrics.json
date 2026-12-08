@@ -1,0 +1,54 @@
+{
+  "trained": true,
+  "test_sample_size": 18,
+  "train_sample_size": 54,
+  "demand_model": {
+    "model_type": "Random Forest Regressor",
+    "target": "total_municipal_demand_mld",
+    "target_unit": "MLD",
+    "mae": 1.23,
+    "rmse": 1.45,
+    "r2": 0.9933,
+    "mape": 0.03
+  },
+  "drought_model": {
+    "model_type": "Random Forest Classifier",
+    "target": "drought_severity",
+    "classes": [
+      "Mild",
+      "Moderate",
+      "Normal",
+      "Severe"
+    ],
+    "accuracy": 100.0,
+    "precision": 100.0,
+    "recall": 100.0,
+    "f1_score": 100.0,
+    "per_class": {
+      "Mild": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1_score": 100.0,
+        "support": 4.0
+      },
+      "Moderate": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1_score": 100.0,
+        "support": 2.0
+      },
+      "Normal": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1_score": 100.0,
+        "support": 10.0
+      },
+      "Severe": {
+        "precision": 100.0,
+        "recall": 100.0,
+        "f1_score": 100.0,
+        "support": 2.0
+      }
+    }
+  }
+}

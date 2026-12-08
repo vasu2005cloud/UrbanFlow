@@ -1,0 +1,56 @@
+[
+  {
+    "sector": "Hospital",
+    "priority": 1,
+    "demand_share": 0.10,
+    "min_protection": 0.95,
+    "unit": "MLD",
+    "description": "Healthcare facilities and emergency hospitals",
+    "rationale": "Non-negotiable critical life safety and medical hygiene"
+  },
+  {
+    "sector": "Residential",
+    "priority": 2,
+    "demand_share": 0.45,
+    "min_protection": 0.80,
+    "unit": "MLD",
+    "description": "Domestic household consumption, drinking, and basic sanitation",
+    "rationale": "Essential human right and core domestic requirement (135 LPCD standard)"
+  },
+  {
+    "sector": "Commercial",
+    "priority": 3,
+    "demand_share": 0.15,
+    "min_protection": 0.60,
+    "unit": "MLD",
+    "description": "Offices, hospitality, institutions, and commercial establishments",
+    "rationale": "Commercial economic activities capable of moderate water conservation"
+  },
+  {
+    "sector": "Industry",
+    "priority": 4,
+    "demand_share": 0.15,
+    "min_protection": 0.40,
+    "unit": "MLD",
+    "description": "Manufacturing and industrial processing operations",
+    "rationale": "Productive activities with potential for effluent treatment and recycling"
+  },
+  {
+    "sector": "School",
+    "priority": 5,
+    "demand_share": 0.10,
+    "min_protection": 0.30,
+    "unit": "MLD",
+    "description": "Educational institutions, universities, and schools",
+    "rationale": "Civic educational facilities with scheduled daytime operations"
+  },
+  {
+    "sector": "Park",
+    "priority": 6,
+    "demand_share": 0.05,
+    "min_protection": 0.05,
+    "unit": "MLD",
+    "description": "Public parks, gardens, and non-essential municipal amenities",
+    "rationale": "Non-essential amenity; first to face curtailment during water scarcity"
+  }
+]

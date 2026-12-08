@@ -1,0 +1,6 @@
+sector,priority_rank,demand_share_pct,minimum_protected_supply_pct,rationale
+Hospitals & Healthcare,1,15.0,90.0,Non-negotiable life safety and hygiene
+Domestic Residential,2,60.0,75.0,"Essential household drinking, cooking, sanitation"
+Emergency & Fire Services,2,5.0,85.0,Disaster management and fire safety
+Commercial & Industrial,3,15.0,40.0,Economic activities; can ration or use recycled water
+Gardening & Non-essential,4,5.0,10.0,First to face curtailment during water scarcity
